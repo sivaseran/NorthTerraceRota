@@ -155,9 +155,20 @@ test('staff display names and PIN are edited together without renaming internal 
   assert.match(staff,/staffDisplayName\(loggedInPerson\)/);
 });
 
+test('manager recovers if the selected staff key is no longer present in loaded rota data',()=>{
+  const js=moduleBody(manager);
+  const guard=functionBody(js,'ensureValidCurrentPerson');
+  const loadDay=functionBody(js,'loadDayIntoForm');
+  assert.match(guard,/Array\.isArray\(DATA\[currentPerson\]\)/);
+  assert.match(guard,/STAFF\.find/);
+  assert.match(loadDay,/ensureValidCurrentPerson/);
+  assert.doesNotMatch(loadDay,/const day = DATA\[currentPerson\]\[currentDayIdx\]/);
+});
+
 test('staff app allows previous weeks only within current month and hides previous-month navigation',()=>{
   assert.match(staff,/id="shiftsWeekPrev"/);
   assert.match(staff,/canBrowsePreviousShiftWeek/);
+  assert.match(staff,/earliestAllowedShiftWeekStart/);
   assert.match(staff,/Previous month is hidden/);
   assert.doesNotMatch(staff,/id="monthPrev"/);
   assert.match(staff,/id="shiftsWeekNext"/);
