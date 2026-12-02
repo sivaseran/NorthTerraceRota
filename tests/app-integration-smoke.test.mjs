@@ -155,9 +155,20 @@ test('staff display names and PIN are edited together without renaming internal 
   assert.match(staff,/staffDisplayName\(loggedInPerson\)/);
 });
 
+test('manager recovers if the selected staff key is no longer present in loaded rota data',()=>{
+  const js=moduleBody(manager);
+  const guard=functionBody(js,'ensureValidCurrentPerson');
+  const loadDay=functionBody(js,'loadDayIntoForm');
+  assert.match(guard,/Array\.isArray\(DATA\[currentPerson\]\)/);
+  assert.match(guard,/STAFF\.find/);
+  assert.match(loadDay,/ensureValidCurrentPerson/);
+  assert.doesNotMatch(loadDay,/const day = DATA\[currentPerson\]\[currentDayIdx\]/);
+});
+
 test('staff app allows previous weeks only within current month and hides previous-month navigation',()=>{
   assert.match(staff,/id="shiftsWeekPrev"/);
   assert.match(staff,/canBrowsePreviousShiftWeek/);
+  assert.match(staff,/earliestAllowedShiftWeekStart/);
   assert.match(staff,/Previous month is hidden/);
   assert.doesNotMatch(staff,/id="monthPrev"/);
   assert.match(staff,/id="shiftsWeekNext"/);
@@ -199,8 +210,8 @@ test('Staff Sunday swap follows flexible rotation hours and preserves week metad
   assert.doesNotMatch(swap,/start:\s*"13:30"\s*,\s*end:\s*"22:00"/);
 });
 test('V2 service workers trigger update detection and remain network-first',()=>{
-  assert.match(staffSw,/shift-north-terrace-v5-forward-only/);
-  assert.match(managerSw,/manage-north-terrace-v9-display-names/);
+  assert.match(staffSw,/shift-north-terrace-v6-month-return/);
+  assert.match(managerSw,/manage-north-terrace-v10-current-person-recovery/);
   assert.match(staffSw,/event\.respondWith\(fetch\(event\.request\)\)/);
   assert.match(managerSw,/event\.respondWith\(fetch\(event\.request\)\)/);
   assert.match(staff,/navigator\.serviceWorker\.register\('sw\.js'\)/);

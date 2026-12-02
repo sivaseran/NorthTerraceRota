@@ -1,6 +1,6 @@
 // Manage North Terrace service worker.
 // Network-first/no asset cache: Firestore data must remain live. V2 deployment marker.
-const CACHE_NAME = 'manage-north-terrace-v9-display-names';
+const CACHE_NAME = 'manage-north-terrace-v10-current-person-recovery';
 
 self.addEventListener('install', () => {
   // Wait so the manager can explicitly accept an available update.

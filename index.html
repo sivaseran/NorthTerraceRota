@@ -1115,12 +1115,12 @@ function earliestStaffWeekStartForCurrentMonth(){
   const firstOfMonth=new Date(now.getFullYear(),now.getMonth(),1);
   return mondayOf(firstOfMonth);
 }
-function canBrowsePreviousShiftWeek(){
-  const candidate=new Date(shiftsWeekStart); candidate.setDate(candidate.getDate()-7);
-  const candidateEnd=new Date(candidate); candidateEnd.setDate(candidateEnd.getDate()+6);
+function earliestAllowedShiftWeekStart(){
   const now=new Date();
-  const firstOfMonth=new Date(now.getFullYear(),now.getMonth(),1);
-  return candidateEnd>=firstOfMonth;
+  return mondayOf(new Date(now.getFullYear(),now.getMonth(),1));
+}
+function canBrowsePreviousShiftWeek(){
+  return shiftsWeekStart.getTime()>earliestAllowedShiftWeekStart().getTime();
 }
 function renderShiftsWeekLabel(){
   const end = new Date(shiftsWeekStart); end.setDate(end.getDate() + 6);
