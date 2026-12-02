@@ -1084,6 +1084,14 @@ function hydrateStaffData(){
     if (!DATA[name]) DATA[name] = blankWeek();
   });
 }
+function ensureValidCurrentPerson(){
+  const firstValid=STAFF.find(name=>DATA && Array.isArray(DATA[name]));
+  if(!currentPerson || !DATA || !Array.isArray(DATA[currentPerson])){
+    currentPerson=firstValid || STAFF[0] || null;
+  }
+  if(!Number.isInteger(currentDayIdx) || currentDayIdx<0 || currentDayIdx>6) currentDayIdx=0;
+  return !!(currentPerson && DATA && Array.isArray(DATA[currentPerson]));
+}
 
 async function loadStaffList(){
   try {
@@ -2362,6 +2370,7 @@ async function loadManagerInitialData(){
       withTimeout(loadStaffList(),ASYNC_TIMEOUT_MS,'Staff list')
     ]);
     await withTimeout(loadWeekData(),ASYNC_TIMEOUT_MS,'Selected week');
+    ensureValidCurrentPerson();
     renderWeekLabel();
     renderWeekStatus();
     renderPersonStrip();
@@ -3410,6 +3419,7 @@ async function loadWeekData(){
 
 async function refreshWeek(){
   await loadWeekData();
+  ensureValidCurrentPerson();
   renderWeekLabel();
   renderWeekStatus();
   loadDayIntoForm();
@@ -3520,9 +3530,12 @@ let formShifts = [];
 let pendingCovers = []; // shifts vacated from this person, awaiting reassignment: { shift, coverPerson, editStart, editEnd, editHours }
 
 function loadDayIntoForm(){
-  const day = DATA[currentPerson][currentDayIdx];
+  if(!ensureValidCurrentPerson()) return;
+  const days=DATA[currentPerson];
+  const day=(days && days[currentDayIdx]) || {off:true,total:0};
   formShifts = day.shifts ? day.shifts.map(s => ({...s})) : [];
   pendingCovers = [];
+  renderPersonStrip();
   renderOffStatus();
   renderShiftsForm();
   renderPendingCovers();
