@@ -577,7 +577,7 @@
 
   <div id="homeTabShifts" class="home-tab-content">
     <div class="week-nav-row">
-      <span class="month-nav-spacer" aria-hidden="true"></span>
+      <button class="month-nav-btn" id="shiftsWeekPrev" aria-label="Previous week">‹</button>
       <div class="month-label" id="shiftsWeekLabel"></div>
       <button class="month-nav-btn" id="shiftsWeekNext">›</button>
     </div>
@@ -1110,11 +1110,28 @@ async function fetchTimeLogReasons(){
 
 let shiftsWeekStart = mondayOf(new Date());
 
+function earliestStaffWeekStartForCurrentMonth(){
+  const now=new Date();
+  const firstOfMonth=new Date(now.getFullYear(),now.getMonth(),1);
+  return mondayOf(firstOfMonth);
+}
+function canBrowsePreviousShiftWeek(){
+  const candidate=new Date(shiftsWeekStart); candidate.setDate(candidate.getDate()-7);
+  const candidateEnd=new Date(candidate); candidateEnd.setDate(candidateEnd.getDate()+6);
+  const now=new Date();
+  const firstOfMonth=new Date(now.getFullYear(),now.getMonth(),1);
+  return candidateEnd>=firstOfMonth;
+}
 function renderShiftsWeekLabel(){
   const end = new Date(shiftsWeekStart); end.setDate(end.getDate() + 6);
   const isThisWeek = weekKey(mondayOf(new Date())) === weekKey(shiftsWeekStart);
   const label = `${shiftsWeekStart.getDate()} ${SHORT_MONTHS[shiftsWeekStart.getMonth()]} – ${end.getDate()} ${SHORT_MONTHS[end.getMonth()]}`;
   document.getElementById('shiftsWeekLabel').textContent = isThisWeek ? `This week · ${label}` : label;
+  const prev=document.getElementById('shiftsWeekPrev');
+  if(prev){
+    prev.disabled=!canBrowsePreviousShiftWeek();
+    prev.title=prev.disabled?'Previous month is hidden':'Previous week';
+  }
 }
 
 async function renderMyShiftsWeek(){
@@ -1824,6 +1841,7 @@ async function toggleLogPanel(btn){
 }
 
 const shiftsWeekPrevEl=document.getElementById('shiftsWeekPrev'); if(shiftsWeekPrevEl) shiftsWeekPrevEl.onclick = () => {
+  if(!canBrowsePreviousShiftWeek()) return;
   shiftsWeekStart = new Date(shiftsWeekStart); shiftsWeekStart.setDate(shiftsWeekStart.getDate() - 7);
   renderMyShiftsWeek();
 };
