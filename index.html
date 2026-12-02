@@ -400,7 +400,7 @@
     font-weight:800;
   }
   .month-label{ font-size:17px; font-weight:800; }
-  .month-nav-spacer{width:40px;height:40px;display:block;flex:0 0 40px;}
+  .month-nav-btn:disabled{opacity:.35;cursor:default;}
 
   .month-total-card{
     background:var(--teal);
@@ -586,9 +586,9 @@
 
   <div id="homeTabMonth" class="home-tab-content hidden">
     <div class="month-nav">
-      <span class="month-nav-spacer" aria-hidden="true"></span>
+      <button class="month-nav-btn" id="monthPrev" aria-label="Previous month" disabled>‹</button>
       <div class="month-label" id="monthLabel"></div>
-      <button class="month-nav-btn" id="monthNext">›</button>
+      <button class="month-nav-btn" id="monthNext" aria-label="Next month">›</button>
     </div>
     <div class="month-total-card" id="monthTotalCard"></div>
     <div class="month-grid" id="monthGrid"></div>
@@ -1877,7 +1877,17 @@ async function fetchMonthLoggedHours(person, year, month){
   return result;
 }
 
+function canBrowsePreviousMonth(now = new Date()){
+  return viewedYear * 12 + viewedMonth > now.getFullYear() * 12 + now.getMonth();
+}
+
 async function renderMonthView(){
+  const now = new Date();
+  if (viewedYear * 12 + viewedMonth < now.getFullYear() * 12 + now.getMonth()){
+    viewedYear = now.getFullYear();
+    viewedMonth = now.getMonth();
+  }
+  document.getElementById('monthPrev').disabled = !canBrowsePreviousMonth(now);
   document.getElementById('monthLabel').textContent = `${MONTH_NAMES[viewedMonth]} ${viewedYear}`;
   const grid = document.getElementById('monthGrid');
   grid.innerHTML = '';
@@ -1957,7 +1967,8 @@ async function renderMonthView(){
   `;
 }
 
-const monthPrevEl=document.getElementById('monthPrev'); if(monthPrevEl) monthPrevEl.onclick = () => {
+document.getElementById('monthPrev').onclick = () => {
+  if (!canBrowsePreviousMonth()) return;
   viewedMonth--;
   if (viewedMonth < 0){ viewedMonth = 11; viewedYear--; }
   renderMonthView();

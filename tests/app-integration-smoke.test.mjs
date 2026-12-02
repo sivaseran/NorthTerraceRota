@@ -165,12 +165,13 @@ test('manager recovers if the selected staff key is no longer present in loaded 
   assert.doesNotMatch(loadDay,/const day = DATA\[currentPerson\]\[currentDayIdx\]/);
 });
 
-test('staff app allows previous weeks only within current month and hides previous-month navigation',()=>{
+test('staff app allows return to current month in weekly and monthly navigation',()=>{
   assert.match(staff,/id="shiftsWeekPrev"/);
   assert.match(staff,/canBrowsePreviousShiftWeek/);
   assert.match(staff,/earliestAllowedShiftWeekStart/);
   assert.match(staff,/Previous month is hidden/);
-  assert.doesNotMatch(staff,/id="monthPrev"/);
+  assert.match(staff,/id="monthPrev"/);
+  assert.match(staff,/canBrowsePreviousMonth/);
   assert.match(staff,/id="shiftsWeekNext"/);
   assert.match(staff,/id="monthNext"/);
 });
@@ -210,7 +211,7 @@ test('Staff Sunday swap follows flexible rotation hours and preserves week metad
   assert.doesNotMatch(swap,/start:\s*"13:30"\s*,\s*end:\s*"22:00"/);
 });
 test('V2 service workers trigger update detection and remain network-first',()=>{
-  assert.match(staffSw,/shift-north-terrace-v6-month-return/);
+  assert.match(staffSw,/shift-north-terrace-v7-month-navigation/);
   assert.match(managerSw,/manage-north-terrace-v10-current-person-recovery/);
   assert.match(staffSw,/event\.respondWith\(fetch\(event\.request\)\)/);
   assert.match(managerSw,/event\.respondWith\(fetch\(event\.request\)\)/);
