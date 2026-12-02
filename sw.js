@@ -1,6 +1,6 @@
 // Shift North Terrace service worker.
 // Network-first/no asset cache: Firestore data must remain live. V2 deployment marker.
-const CACHE_NAME = 'shift-north-terrace-v7-month-navigation';
+const CACHE_NAME = 'shift-north-terrace-v8-live-staff-names';
 
 self.addEventListener('install', () => {
   // Do not skip waiting automatically. The app will show
