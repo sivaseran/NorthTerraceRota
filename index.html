@@ -679,7 +679,7 @@ const DEFAULT_STAFF = ["Parthy","Uday","Prashanthy","Suku","Donna","Moon","Himmo
 let STAFF = [...DEFAULT_STAFF];
 let STAFF_DISPLAY_NAMES = {};
 function staffDisplayName(name){
-  return STAFF_DISPLAY_NAMES[name] || ({Pragash:'Prakash',Parthy:'Paathy'}[name]) || name;
+  return STAFF_DISPLAY_NAMES[name] || name;
 }
 
 function blankWeek(){
