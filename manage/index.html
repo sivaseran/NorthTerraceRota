@@ -702,7 +702,7 @@
   .staff-admin-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;}
   .staff-admin-title{font-size:14px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--cream);}
   .staff-admin-count{font-size:11px;color:var(--off);}
-  .staff-admin-row{display:grid;grid-template-columns:minmax(90px,1fr) minmax(82px,110px) 72px 82px;gap:7px;align-items:center;padding:9px 0;border-bottom:1px solid var(--off-line);}
+  .staff-admin-row{display:grid;grid-template-columns:minmax(90px,1fr) minmax(78px,100px) 68px 78px;gap:7px;align-items:center;padding:9px 0;border-bottom:1px solid var(--off-line);}
   .staff-admin-row:last-of-type{border-bottom:none;}
   .staff-name{font-size:13px;font-weight:800;color:var(--cream);overflow:hidden;text-overflow:ellipsis;}
   .staff-pin-static{height:38px;display:flex;align-items:center;padding:0 10px;background:var(--navy);border:1px solid var(--off-line);border-radius:8px;color:var(--cream);font-size:14px;letter-spacing:.08em;}
@@ -717,7 +717,7 @@
   .staff-add-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;}
   .staff-confirm-text{font-size:11px;color:var(--off);line-height:1.35;margin:8px 0;}
   @media(max-width:560px){
-    .staff-admin-row{grid-template-columns:1fr 86px 60px 70px;gap:5px;}
+    .staff-admin-row{grid-template-columns:1fr 76px 58px 66px;gap:4px;}
     .staff-row-btn{font-size:10px;padding:0 5px;}
     .staff-add-form{grid-template-columns:1fr 92px;}
   }
@@ -1067,6 +1067,10 @@ function showPlannerLoadError(message,retry){
 
 const DEFAULT_STAFF = ["Parthy","Uday","Prashanthy","Suku","Donna","Moon","Himmo","Rishi","Pragash"];
 let STAFF = [...DEFAULT_STAFF];
+let STAFF_DISPLAY_NAMES = {};
+function staffDisplayName(name){
+  return STAFF_DISPLAY_NAMES[name] || name;
+}
 
 function blankWeek(){
   return Array.from({length:7}, () => ({ off: true, total: 0 }));
@@ -1086,6 +1090,7 @@ async function loadStaffList(){
     const snap = await safeGetDoc(doc(db, 'rota', 'staff_list'));
     if (snap.exists() && Array.isArray(snap.data().names) && snap.data().names.length){
       STAFF = snap.data().names;
+      STAFF_DISPLAY_NAMES = snap.data().displayNames && typeof snap.data().displayNames === 'object' ? snap.data().displayNames : {};
     }
   } catch(e) {
     console.warn('Could not load staff list, using default', e);
@@ -1116,7 +1121,7 @@ document.getElementById('addStaffBtn').onclick = async () => {
   hydrateStaffData();
 
   try {
-    await setDoc(doc(db, 'rota', 'staff_list'), { names: STAFF });
+    await setDoc(doc(db, 'rota', 'staff_list'), { names: STAFF, displayNames: STAFF_DISPLAY_NAMES });
     input.value = '';
     statusEl.className = 'status ok';
     statusEl.textContent = `${name} added — they'll show up everywhere now.`;
@@ -1322,7 +1327,7 @@ function renderPlannerPeople(){
     const normal=shifts.filter(s=>!isDeliveryShift(s));
     const delivery=shifts.find(isDeliveryShift);
     const row=document.createElement('div'); row.className='planner-person'; row.dataset.person=name;
-    row.innerHTML=`<div class="planner-person-head"><div class="planner-person-name">${name}</div><div class="planner-person-total">${Number(day.total||0)}h</div><div class="planner-dayoff">${shifts.length?'':'Day off'}</div></div><div class="planner-shifts"></div>`;
+    row.innerHTML=`<div class="planner-person-head"><div class="planner-person-name">${staffDisplayName(name)}</div><div class="planner-person-total">${Number(day.total||0)}h</div><div class="planner-dayoff">${shifts.length?'':'Day off'}</div></div><div class="planner-shifts"></div>`;
     const head=row.querySelector('.planner-person-head');
     const area=row.querySelector('.planner-shifts');
 
@@ -1754,22 +1759,55 @@ function renderStaffAdmin(){
   const host=document.getElementById('staffAdminRows'); if(!host)return;
   host.innerHTML=''; document.getElementById('staffAdminCount').textContent=`${STAFF.length} staff member${STAFF.length===1?'':'s'}`;
   STAFF.forEach(name=>{
-    const edit=staffPinEditMode.has(name); const row=document.createElement('div'); row.className='staff-admin-row';
+    const row=document.createElement('div'); row.className='staff-admin-row';
     const pin=staffPins[name]||'';
-    row.innerHTML=`<div class="staff-name">${name}</div><div>${edit?`<input class="staff-pin-edit" type="text" inputmode="numeric" maxlength="4" value="${pin}" aria-label="${name} PIN">`:`<div class="staff-pin-static">${pin||'—'}</div>`}</div><button class="staff-row-btn ${edit?'save':''}" type="button">${edit?'Save':'Edit'}</button><button class="staff-row-btn danger" type="button">Remove</button>`;
+    row.innerHTML=`<div class="staff-name" title="Internal ID: ${name}">${staffDisplayName(name)}</div><div class="staff-pin-static">${pin||'—'}</div><button class="staff-row-btn" type="button">Edit</button><button class="staff-row-btn danger" type="button">Remove</button>`;
     const [editBtn,removeBtn]=row.querySelectorAll('button');
-    editBtn.onclick=async()=>{
-      if(!edit){staffPinEditMode.add(name);renderStaffAdmin();return;}
-      const val=row.querySelector('input').value.trim();
-      if(!/^\d{4}$/.test(val)){alert('PIN must be exactly 4 digits.');return;}
-      if(Object.entries(staffPins).some(([n,p])=>n!==name&&p===val)){alert('That PIN is already used by another staff member.');return;}
-      staffPins[name]=val;
-      try{await setDoc(doc(db,'staff_pins','all'),staffPins);staffPinEditMode.delete(name);renderStaffAdmin();}
-      catch(e){alert('Could not save PIN: '+e.message);}
-    };
+    editBtn.onclick=()=>editStaffDetails(name);
     removeBtn.onclick=()=>removeStaffMemberAdmin(name);
     host.appendChild(row);
   });
+}
+
+async function editStaffDetails(name){
+  const currentName=staffDisplayName(name);
+  const nextNameRaw=prompt('Edit staff name',currentName);
+  if(nextNameRaw===null) return;
+  const nextName=nextNameRaw.trim();
+  if(!nextName){alert('Name cannot be blank.');return;}
+  if(STAFF.some(n=>n!==name&&staffDisplayName(n).toLowerCase()===nextName.toLowerCase())){
+    alert('That display name is already used by another staff member.');return;
+  }
+
+  const currentPin=staffPins[name]||'';
+  const nextPinRaw=prompt('Edit 4-digit PIN',currentPin);
+  if(nextPinRaw===null) return;
+  const nextPin=nextPinRaw.trim();
+  if(!/^\d{4}$/.test(nextPin)){alert('PIN must be exactly 4 digits.');return;}
+  if(Object.entries(staffPins).some(([n,p])=>n!==name&&p===nextPin)){
+    alert('That PIN is already used by another staff member.');return;
+  }
+
+  const st=document.getElementById('staffAdminStatus');
+  st.className='status'; st.textContent='Saving staff details…';
+  const previousNames={...STAFF_DISPLAY_NAMES};
+  const previousPins={...staffPins};
+  try{
+    if(nextName===name) delete STAFF_DISPLAY_NAMES[name]; else STAFF_DISPLAY_NAMES[name]=nextName;
+    staffPins={...staffPins,[name]:nextPin};
+    const batch=writeBatch(db);
+    batch.set(doc(db,'rota','staff_list'),{names:STAFF,displayNames:STAFF_DISPLAY_NAMES},{merge:true});
+    batch.set(doc(db,'staff_pins','all'),staffPins);
+    await batch.commit();
+
+    renderStaffAdmin(); renderPlanner(); renderPersonStrip(); renderPinFields();
+    nowBannerData=null; viewDataLoaded=false;
+    st.className='status ok'; st.textContent=`Updated ${nextName}'s name and PIN. Rota history and internal staff ID were not changed.`;
+  }catch(e){
+    STAFF_DISPLAY_NAMES=previousNames; staffPins=previousPins;
+    renderStaffAdmin();
+    st.className='status err'; st.textContent='Could not save staff details: '+e.message;
+  }
 }
 async function removeStaffMemberAdmin(name){
   if(!confirm(`Remove ${name} completely?\n\nThey will lose app access and all future scheduled shifts will be removed. Historical rota versions, timesheets and reports will be kept.`)) return;
@@ -1824,7 +1862,7 @@ async function removeStaffMemberAdmin(name){
 
     st.textContent='Saving removal safely…';
     const batch=writeBatch(db);
-    batch.set(doc(db,'rota','staff_list'),{names:nextStaff});
+    batch.set(doc(db,'rota','staff_list'),{names:nextStaff,displayNames:STAFF_DISPLAY_NAMES});
     batch.set(doc(db,'staff_pins','all'),nextPins);
     batch.set(doc(db,'rota','shifts'),{json:JSON.stringify(nextDefault)});
     batch.set(doc(db,'rota','pattern_versions'),{versions:patternVersions});
@@ -1856,7 +1894,7 @@ async function addStaffMemberInline(){
     const nextData=cloneData(DATA); nextData[name]=blankWeek();
 
     const batch=writeBatch(db);
-    batch.set(doc(db,'rota','staff_list'),{names:nextStaff});
+    batch.set(doc(db,'rota','staff_list'),{names:nextStaff,displayNames:STAFF_DISPLAY_NAMES});
     batch.set(doc(db,'staff_pins','all'),nextPins);
     batch.set(doc(db,'rota','shifts'),{json:JSON.stringify(nextDefault)});
     await batch.commit();
@@ -1925,7 +1963,7 @@ function renderViewWhoStrip(){
   STAFF.forEach(name => {
     const btn = document.createElement('button');
     btn.className = 'view-who-btn' + (name === viewPerson ? ' active' : '');
-    btn.textContent = name;
+    btn.textContent = staffDisplayName(name);
     btn.onclick = () => { viewPerson = name; renderViewStaffTab(); };
     el.appendChild(btn);
   });
@@ -1960,7 +1998,7 @@ function renderViewHero(){
   }
 
   hero.innerHTML = `
-    <div class="eyebrow">${viewPerson}'s next shift</div>
+    <div class="eyebrow">${staffDisplayName(viewPerson)}'s next shift</div>
     <div class="big">${bigText}</div>
     <div class="sub">${subText}</div>
     <div class="weektotal"><span>Total this week</span><b>${weekTotal}h</b></div>
@@ -1985,7 +2023,7 @@ async function renderViewNowBanner(elId){
     el.innerHTML = `<div class="eyebrow">Working right now</div><div class="view-now-empty">Nobody currently on shift</div>`;
     return;
   }
-  const rows = onNow.map(p => `<div class="view-now-row"><span><span class="dot"></span>${p.name}</span><span>till ${p.until}</span></div>`).join('');
+  const rows = onNow.map(p => `<div class="view-now-row"><span><span class="dot"></span>${staffDisplayName(p.name)}</span><span>till ${p.until}</span></div>`).join('');
   el.innerHTML = `<div class="eyebrow">Working right now</div><div class="view-now-list">${rows}</div>`;
 }
 
@@ -2061,7 +2099,7 @@ function renderViewStaffDayView(){
       }).join('');
     }
     card.innerHTML = `
-      <div class="view-day-label">${name}</div>
+      <div class="view-day-label">${staffDisplayName(name)}</div>
       <div class="view-day-body">${bodyHtml}</div>
       <div class="view-day-total">${day.off ? '–' : day.total + 'h'}</div>
     `;
@@ -2086,7 +2124,7 @@ function renderViewTimelineView(){
   STAFF.forEach(name => {
     const day = viewDATA[name][viewDayIdx];
     if (day.off){
-      html += `<div class="tl-row"><div class="tl-off-row"><div class="tl-label">${name}</div><div class="tl-off-track"><span>Day off</span></div></div></div>`;
+      html += `<div class="tl-row"><div class="tl-off-row"><div class="tl-label">${staffDisplayName(name)}</div><div class="tl-off-track"><span>Day off</span></div></div></div>`;
       return;
     }
     const timedShifts = day.shifts.filter(s => s.start !== "—");
@@ -2114,7 +2152,7 @@ function renderViewTimelineView(){
     html += `
       <div class="tl-row">
         <div class="tl-row-top">
-          <div class="tl-label">${name}</div>
+          <div class="tl-label">${staffDisplayName(name)}</div>
           <div class="tl-track">${deliveryChipsHtml}${barsHtml}${nowLineHtml}</div>
         </div>
         <div class="tl-caption">${captionParts.join(' &nbsp;+&nbsp; ')}</div>
@@ -2532,7 +2570,7 @@ const SUNDAY_ROTATION_SHIFT = { start: "13:30", end: "22:00", total: 8.5 };
 function sundayDateForWeek(mondayDate){
   const d=new Date(mondayDate); d.setDate(d.getDate()+6); d.setHours(0,0,0,0); return d;
 }
-function sundayRotationDisplayName(name){ return SUNDAY_ROTATION_LABELS[name] || name; }
+function sundayRotationDisplayName(name){ return STAFF_DISPLAY_NAMES[name] || SUNDAY_ROTATION_LABELS[name] || name; }
 function sundayRotationDefaultConfig(){
   return {effectiveFrom:"0000-00-00",anchorSunday:SUNDAY_ROTATION_ANCHOR,order:[...SUNDAY_ROTATION_ORDER],startPerson:SUNDAY_ROTATION_ORDER[0]};
 }
@@ -3257,7 +3295,7 @@ function renderPinFields(){
     const row = document.createElement('div');
     row.style.marginBottom = '10px';
     row.innerHTML = `
-      <label>${name}'s PIN</label>
+      <label>${staffDisplayName(name)}'s PIN</label>
       <div class="row" style="gap:8px;">
         <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" class="pin-input" data-name="${name}" value="${staffPins[name] || ''}" placeholder="4 digits" style="flex:1 1 auto; min-width:0; width:auto;">
         <button class="btn danger remove-staff-btn" data-name="${name}" style="flex:0 0 auto; width:auto; padding:10px 14px; white-space:nowrap;">Remove</button>
@@ -3284,7 +3322,7 @@ async function removeStaffMember(name){
   statusEl.className = 'status';
   statusEl.textContent = 'Removing…';
   try {
-    await setDoc(doc(db, 'rota', 'staff_list'), { names: STAFF });
+    await setDoc(doc(db, 'rota', 'staff_list'), { names: STAFF, displayNames: STAFF_DISPLAY_NAMES });
     await setDoc(doc(db, 'staff_pins', 'all'), staffPins);
     statusEl.className = 'status ok';
     statusEl.textContent = `${name} removed.`;
@@ -3459,7 +3497,7 @@ function renderPersonStrip(){
   STAFF.forEach(name => {
     const btn = document.createElement('button');
     btn.className = 'strip-btn' + (name === currentPerson ? ' active' : '');
-    btn.textContent = name;
+    btn.textContent = staffDisplayName(name);
     btn.onclick = () => { currentPerson = name; renderPersonStrip(); loadDayIntoForm(); };
     el.appendChild(btn);
   });

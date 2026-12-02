@@ -400,6 +400,7 @@
     font-weight:800;
   }
   .month-label{ font-size:17px; font-weight:800; }
+  .month-nav-spacer{width:40px;height:40px;display:block;flex:0 0 40px;}
 
   .month-total-card{
     background:var(--teal);
@@ -576,7 +577,7 @@
 
   <div id="homeTabShifts" class="home-tab-content">
     <div class="week-nav-row">
-      <button class="month-nav-btn" id="shiftsWeekPrev">‹</button>
+      <button class="month-nav-btn" id="shiftsWeekPrev" aria-label="Previous week">‹</button>
       <div class="month-label" id="shiftsWeekLabel"></div>
       <button class="month-nav-btn" id="shiftsWeekNext">›</button>
     </div>
@@ -585,7 +586,7 @@
 
   <div id="homeTabMonth" class="home-tab-content hidden">
     <div class="month-nav">
-      <button class="month-nav-btn" id="monthPrev">‹</button>
+      <span class="month-nav-spacer" aria-hidden="true"></span>
       <div class="month-label" id="monthLabel"></div>
       <button class="month-nav-btn" id="monthNext">›</button>
     </div>
@@ -676,6 +677,10 @@ function invalidateTimesheetCache(person=loggedInPerson){ if(person) personTimes
 
 const DEFAULT_STAFF = ["Parthy","Uday","Prashanthy","Suku","Donna","Moon","Himmo","Rishi","Pragash"];
 let STAFF = [...DEFAULT_STAFF];
+let STAFF_DISPLAY_NAMES = {};
+function staffDisplayName(name){
+  return STAFF_DISPLAY_NAMES[name] || name;
+}
 
 function blankWeek(){
   return Array.from({length:7}, () => ({ off: true, total: 0 }));
@@ -950,6 +955,7 @@ async function loadStaffList(){
     const snap = await safeGetDoc(doc(fbDb, 'rota', 'staff_list'));
     if (snap.exists() && Array.isArray(snap.data().names) && snap.data().names.length){
       STAFF = snap.data().names;
+      STAFF_DISPLAY_NAMES = snap.data().displayNames && typeof snap.data().displayNames === 'object' ? snap.data().displayNames : {};
       hydrateStaffData();
     }
   } catch(e) {
@@ -1031,7 +1037,7 @@ document.getElementById('switchUserBtn').onclick = () => {
 async function showHome(){
   document.getElementById('loginScreen').classList.add('hidden');
   document.getElementById('homeScreen').classList.remove('hidden');
-  document.getElementById('hiNameSpan').textContent = loggedInPerson;
+  document.getElementById('hiNameSpan').textContent = staffDisplayName(loggedInPerson);
   showHomeLoading();
 
   try{
@@ -1074,7 +1080,7 @@ function renderNowBanner(){
     el.innerHTML = `<div class="eyebrow">Working right now</div><div class="now-empty">Nobody currently on shift</div>`;
     return;
   }
-  const rows = onNow.map(p => `<div class="now-row"><span><span class="dot"></span>${p.name}</span><span>till ${p.until}</span></div>`).join('');
+  const rows = onNow.map(p => `<div class="now-row"><span><span class="dot"></span>${staffDisplayName(p.name)}</span><span>till ${p.until}</span></div>`).join('');
   el.innerHTML = `<div class="eyebrow">Working right now</div>${rows}`;
 }
 
@@ -1104,11 +1110,28 @@ async function fetchTimeLogReasons(){
 
 let shiftsWeekStart = mondayOf(new Date());
 
+function earliestStaffWeekStartForCurrentMonth(){
+  const now=new Date();
+  const firstOfMonth=new Date(now.getFullYear(),now.getMonth(),1);
+  return mondayOf(firstOfMonth);
+}
+function canBrowsePreviousShiftWeek(){
+  const candidate=new Date(shiftsWeekStart); candidate.setDate(candidate.getDate()-7);
+  const candidateEnd=new Date(candidate); candidateEnd.setDate(candidateEnd.getDate()+6);
+  const now=new Date();
+  const firstOfMonth=new Date(now.getFullYear(),now.getMonth(),1);
+  return candidateEnd>=firstOfMonth;
+}
 function renderShiftsWeekLabel(){
   const end = new Date(shiftsWeekStart); end.setDate(end.getDate() + 6);
   const isThisWeek = weekKey(mondayOf(new Date())) === weekKey(shiftsWeekStart);
   const label = `${shiftsWeekStart.getDate()} ${SHORT_MONTHS[shiftsWeekStart.getMonth()]} – ${end.getDate()} ${SHORT_MONTHS[end.getMonth()]}`;
   document.getElementById('shiftsWeekLabel').textContent = isThisWeek ? `This week · ${label}` : label;
+  const prev=document.getElementById('shiftsWeekPrev');
+  if(prev){
+    prev.disabled=!canBrowsePreviousShiftWeek();
+    prev.title=prev.disabled?'Previous month is hidden':'Previous week';
+  }
 }
 
 async function renderMyShiftsWeek(){
@@ -1255,7 +1278,7 @@ async function toggleSwapPanel(docId, dateStr){
     <label>Who's covering this Sunday shift?</label>
     <select class="reason-select swap-person-select">
       <option value="">Select a person…</option>
-      ${otherStaff.map(name => `<option value="${name}">${name}</option>`).join('')}
+      ${otherStaff.map(name => `<option value="${name}">${staffDisplayName(name)}</option>`).join('')}
     </select>
     <button class="big-btn swap-save-btn" style="margin-top:12px;">Confirm swap</button>
     <div class="log-status"></div>
@@ -1817,7 +1840,8 @@ async function toggleLogPanel(btn){
   };
 }
 
-document.getElementById('shiftsWeekPrev').onclick = () => {
+const shiftsWeekPrevEl=document.getElementById('shiftsWeekPrev'); if(shiftsWeekPrevEl) shiftsWeekPrevEl.onclick = () => {
+  if(!canBrowsePreviousShiftWeek()) return;
   shiftsWeekStart = new Date(shiftsWeekStart); shiftsWeekStart.setDate(shiftsWeekStart.getDate() - 7);
   renderMyShiftsWeek();
 };
@@ -1933,7 +1957,7 @@ async function renderMonthView(){
   `;
 }
 
-document.getElementById('monthPrev').onclick = () => {
+const monthPrevEl=document.getElementById('monthPrev'); if(monthPrevEl) monthPrevEl.onclick = () => {
   viewedMonth--;
   if (viewedMonth < 0){ viewedMonth = 11; viewedYear--; }
   renderMonthView();

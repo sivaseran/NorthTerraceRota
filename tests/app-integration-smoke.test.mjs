@@ -143,6 +143,27 @@ test('week override cleanup is available and genuine one-week publishes stay cus
   assert.match(js,/plannerUseRecurringWeek/);
   assert.match(js,/overrideType:'custom'/);
 });
+test('staff display names and PIN are edited together without renaming internal rota keys',()=>{
+  const js=moduleBody(manager);
+  const edit=functionBody(js,'editStaffDetails');
+  assert.match(edit,/STAFF_DISPLAY_NAMES/);
+  assert.match(edit,/displayNames:STAFF_DISPLAY_NAMES/);
+  assert.match(edit,/staff_pins/);
+  assert.match(edit,/writeBatch\(db\)/);
+  assert.match(manager,/>Edit<\/button>/);
+  assert.match(staff,/STAFF_DISPLAY_NAMES/);
+  assert.match(staff,/staffDisplayName\(loggedInPerson\)/);
+});
+
+test('staff app allows previous weeks only within current month and hides previous-month navigation',()=>{
+  assert.match(staff,/id="shiftsWeekPrev"/);
+  assert.match(staff,/canBrowsePreviousShiftWeek/);
+  assert.match(staff,/Previous month is hidden/);
+  assert.doesNotMatch(staff,/id="monthPrev"/);
+  assert.match(staff,/id="shiftsWeekNext"/);
+  assert.match(staff,/id="monthNext"/);
+});
+
 test('active staff creation is atomic across roster PIN and base rota',()=>{
   const js=moduleBody(manager);
   const fn=functionBody(js,'addStaffMemberInline');
@@ -178,8 +199,8 @@ test('Staff Sunday swap follows flexible rotation hours and preserves week metad
   assert.doesNotMatch(swap,/start:\s*"13:30"\s*,\s*end:\s*"22:00"/);
 });
 test('V2 service workers trigger update detection and remain network-first',()=>{
-  assert.match(staffSw,/shift-north-terrace-v4-flexible-rota/);
-  assert.match(managerSw,/manage-north-terrace-v8-visible-recurring-cleanup/);
+  assert.match(staffSw,/shift-north-terrace-v5-forward-only/);
+  assert.match(managerSw,/manage-north-terrace-v9-display-names/);
   assert.match(staffSw,/event\.respondWith\(fetch\(event\.request\)\)/);
   assert.match(managerSw,/event\.respondWith\(fetch\(event\.request\)\)/);
   assert.match(staff,/navigator\.serviceWorker\.register\('sw\.js'\)/);
