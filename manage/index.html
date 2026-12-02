@@ -1069,7 +1069,7 @@ const DEFAULT_STAFF = ["Parthy","Uday","Prashanthy","Suku","Donna","Moon","Himmo
 let STAFF = [...DEFAULT_STAFF];
 let STAFF_DISPLAY_NAMES = {};
 function staffDisplayName(name){
-  return STAFF_DISPLAY_NAMES[name] || ({Pragash:'Prakash',Parthy:'Paathy'}[name]) || name;
+  return STAFF_DISPLAY_NAMES[name] || name;
 }
 
 function blankWeek(){
@@ -2562,7 +2562,7 @@ const SUNDAY_ROTATION_SHIFT = { start: "13:30", end: "22:00", total: 8.5 };
 function sundayDateForWeek(mondayDate){
   const d=new Date(mondayDate); d.setDate(d.getDate()+6); d.setHours(0,0,0,0); return d;
 }
-function sundayRotationDisplayName(name){ return staffDisplayName(name); }
+function sundayRotationDisplayName(name){ return STAFF_DISPLAY_NAMES[name] || SUNDAY_ROTATION_LABELS[name] || name; }
 function sundayRotationDefaultConfig(){
   return {effectiveFrom:"0000-00-00",anchorSunday:SUNDAY_ROTATION_ANCHOR,order:[...SUNDAY_ROTATION_ORDER],startPerson:SUNDAY_ROTATION_ORDER[0]};
 }
