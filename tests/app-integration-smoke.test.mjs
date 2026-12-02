@@ -143,19 +143,22 @@ test('week override cleanup is available and genuine one-week publishes stay cus
   assert.match(js,/plannerUseRecurringWeek/);
   assert.match(js,/overrideType:'custom'/);
 });
-test('staff display names are editable without renaming internal rota keys',()=>{
+test('staff display names and PIN are edited together without renaming internal rota keys',()=>{
   const js=moduleBody(manager);
-  const rename=functionBody(js,'editStaffDisplayName');
-  assert.match(rename,/STAFF_DISPLAY_NAMES/);
-  assert.match(rename,/displayNames:STAFF_DISPLAY_NAMES/);
-  assert.match(rename,/merge:true/);
-  assert.match(manager,/Edit staff display name/);
+  const edit=functionBody(js,'editStaffDetails');
+  assert.match(edit,/STAFF_DISPLAY_NAMES/);
+  assert.match(edit,/displayNames:STAFF_DISPLAY_NAMES/);
+  assert.match(edit,/staff_pins/);
+  assert.match(edit,/writeBatch\(db\)/);
+  assert.match(manager,/>Edit<\/button>/);
   assert.match(staff,/STAFF_DISPLAY_NAMES/);
   assert.match(staff,/staffDisplayName\(loggedInPerson\)/);
 });
 
-test('staff app hides backward week and month navigation while keeping forward navigation',()=>{
-  assert.doesNotMatch(staff,/id="shiftsWeekPrev"/);
+test('staff app allows previous weeks only within current month and hides previous-month navigation',()=>{
+  assert.match(staff,/id="shiftsWeekPrev"/);
+  assert.match(staff,/canBrowsePreviousShiftWeek/);
+  assert.match(staff,/Previous month is hidden/);
   assert.doesNotMatch(staff,/id="monthPrev"/);
   assert.match(staff,/id="shiftsWeekNext"/);
   assert.match(staff,/id="monthNext"/);
